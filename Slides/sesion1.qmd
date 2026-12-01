@@ -1,0 +1,331 @@
+---
+title: "La neurona y cómo aprende"
+subtitle: "Minicurso de redes neuronales · Sesión 1"
+author: "Bruno Candiotti"
+lang: es
+format:
+  revealjs:
+    theme: default
+    css: estilo.css
+    width: 1280
+    height: 720
+    slide-number: true
+    code-line-numbers: false
+    transition: none
+    footer: "Minicurso de redes neuronales · Sesión 1"
+    html-math-method:
+      method: katex
+      url: "katex/dist/"
+    embed-resources: true
+    auto-stretch: false
+    include-after-body: sim/cargar.html
+---
+
+## El minicurso en tres sesiones
+
+| Sesión | Tema | Práctica |
+|---|---|---|
+| 1 | La neurona y cómo aprende | cálculo a mano, PyTorch y TensorFlow Playground |
+| 2 | Arquitecturas: de una neurona a una red convolucional | Playground, convolución a mano y CNN Explainer |
+| 3 | Hiperparámetros | entrenar una CNN con imágenes reales de células sanguíneas |
+
+::: {.destacado}
+Cada sesión tiene unos 20 minutos de explicación y 40 de práctica en Google Colab.
+:::
+
+::: notes
+Presentar el plan completo para que el grupo sepa hacia dónde vamos: la sesión 3 termina con una red que clasifica células sanguíneas.
+:::
+
+## ¿Qué hace una red neuronal?
+
+Aprende una función a partir de ejemplos.
+
+- **Entrada:** una imagen de una célula sanguínea, de 28 × 28 píxeles.
+- **Salida:** el tipo de célula, por ejemplo linfocito o neutrófilo.
+
+Le mostramos miles de imágenes junto con su respuesta correcta, y la red ajusta sus números internos hasta acertar la mayor cantidad posible, sin que nadie le escriba las reglas para distinguir un tipo de otro.
+
+Hoy vamos a ver la pieza más pequeña de esa red, la neurona, y cómo ajusta sus números.
+
+## Una neurona
+
+![](img/s1_neurona.png){fig-align="center" width="68%"}
+
+$$z = w_1x_1 + w_2x_2 + w_3x_3 + b \qquad\qquad a = f(z)$$
+
+::: {.nota}
+Los **pesos** $w$ indican cuánto importa cada entrada, el **sesgo** $b$ desplaza el resultado y la **activación** $f$ transforma $z$ en la salida de la neurona.
+:::
+
+## La analogía biológica y sus límites
+
+:::: {.columns}
+::: {.column width="50%"}
+**En qué se parece**
+
+- Las entradas cumplen el papel de las dendritas.
+- La suma se parece a lo que ocurre en el soma.
+- La salida viaja como por un axón hacia otras neuronas.
+- El peso equivale a la fuerza de una sinapsis.
+:::
+
+::: {.column width="50%"}
+**En qué no se parece**
+
+- La neurona artificial es una fórmula: no hay impulsos eléctricos ni dimensión temporal.
+- El cerebro humano tiene miles de millones de neuronas con conexiones muy variadas.
+- Las redes artificiales aprenden calculando gradientes, un mecanismo sin equivalente claro en el cerebro.
+:::
+::::
+
+::: notes
+Pensado para la bióloga. La analogía sirve para introducir el tema, pero conviene pasar pronto a las diferencias para que no se lleve la idea de que la red "imita al cerebro".
+:::
+
+## Un ejemplo con números
+
+Entradas $x = (2,\ 1)$, pesos $w = (0.5,\ -1)$, sesgo $b = 0.5$
+
+$$z = 0.5 \cdot 2 + (-1) \cdot 1 + 0.5 = 0.5$$
+
+| Activación | Fórmula | Resultado |
+|---|---|---|
+| Sigmoide | $\sigma(z) = \dfrac{1}{1 + e^{-z}}$ | $\sigma(0.5) \approx 0.62$ |
+| ReLU | $\max(0, z)$ | $\max(0,\ 0.5) = 0.5$ |
+
+::: {.nota}
+En la práctica harás este mismo cálculo con otros números, en Excel o a mano.
+:::
+
+## Funciones de activación
+
+![](img/s1_activaciones.png){fig-align="center" width="85%"}
+
+- Sin activación, apilar neuronas sigue dando una suma ponderada, y la red no puede aprender relaciones curvas.
+- **ReLU** es la más usada en las capas ocultas. La **sigmoide** se usa en la salida cuando necesitamos una probabilidad.
+
+## Una neurona con sigmoide es una regresión logística
+
+Si alguna vez estimaste la probabilidad de un evento a partir de varias variables con regresión logística, usaste esta misma fórmula:
+
+$$P(y = 1) = \sigma(w_1 x_1 + w_2 x_2 + b)$$
+
+Lo que agrega una red neuronal es apilar muchas de estas unidades en capas y encontrar todos sus pesos a la vez.
+
+::: notes
+Puente para la bióloga, que probablemente vio regresión logística en algún curso de estadística o en artículos de su área.
+:::
+
+## ¿Qué puede separar una neurona?
+
+![](img/s1_fronteras.png){fig-align="center" width="70%"}
+
+Una neurona solo puede trazar una frontera recta. Con dos grupos separados le basta, pero con un círculo no hay recta que funcione.
+
+## ¿Cómo aprende? El ciclo de entrenamiento
+
+1. **Predecir** con los pesos actuales, que al inicio son aleatorios.
+2. **Medir el error** con una función de pérdida.
+3. **Calcular el gradiente:** hacia dónde mover cada peso para que el error baje.
+4. **Mover los pesos** un poco en esa dirección.
+
+Estos cuatro pasos se repiten cientos o miles de veces, y el error tiende a bajar si los pasos tienen un tamaño adecuado.
+
+## La función de pérdida
+
+Es un número que resume qué tan equivocada está la red. Para clasificar se usa la **entropía cruzada**:
+
+$$\text{pérdida} = -\log(\text{probabilidad que la red le dio a la respuesta correcta})$$
+
+| La red le dio a la respuesta correcta | Pérdida |
+|---|---|
+| 90 % | 0.11 |
+| 50 % | 0.69 |
+| 10 % | 2.30 |
+
+Entrenar consiste en buscar los pesos que hacen ese número lo más pequeño posible.
+
+## Descenso de gradiente
+
+:::: {.columns}
+::: {.column width="58%"}
+![](img/s1_descenso.png)
+:::
+
+::: {.column width="42%"}
+Imagina que bajas un cerro con neblina: no ves el fondo, pero sientes hacia dónde baja el suelo y das un paso en esa dirección.
+
+$$w_{\text{nuevo}} = w - \eta \cdot \text{gradiente}$$
+
+$\eta$ es la **tasa de aprendizaje**, que regula el tamaño de cada paso.
+:::
+::::
+
+## La regla del paso
+
+Cerca de un mínimo, la pérdida se parece a una parábola, y la curvatura $\lambda$ mide qué tan cerrada es.
+
+- Cuanto más cerrada es la curva alrededor del mínimo, más pequeño tiene que ser el paso.
+- En la parábola, si la tasa $\eta$ supera $2/\lambda$, cada salto cae más lejos que el anterior. En curvas con otra forma, el peso puede oscilar sin salir del valle.
+
+$$0 < \eta < \frac{2}{\lambda}$$
+
+::: {.nota}
+En 2D (un peso), $\lambda$ es la segunda derivada en el mínimo. En 3D (dos pesos), es el mayor valor propio de la matriz hessiana en ese mínimo.
+:::
+
+::: notes
+Usa la parábola de la diapositiva "El tamaño del paso importa" como ejemplo: en $(w - 3)^2 + 0.5$, $\lambda = 2$ y el límite es $2/\lambda = 1$.
+
+Dentro del límite, la regla distingue cuatro casos:
+
+- $\eta < 1/\lambda$: converge sin oscilar.
+- $1/\lambda < \eta < 2/\lambda$: converge oscilando de un lado al otro.
+- $\eta = 2/\lambda$: oscila sin acercarse ni alejarse.
+- $\eta > 2/\lambda$: diverge.
+
+En los simuladores siguientes puedes mostrar estos comportamientos cambiando la tasa.
+:::
+
+## Simulador 2D (un peso): caso simple
+
+<div class="sim" data-sim="1d-simple"></div>
+
+::: notes
+Parámetros: punto de partida $w_0 = 0$, mínimo en $w^* = 3$, $\lambda = 2$, $2/\lambda = 1.000$. El deslizante muestra las marcas de $1/\lambda$ y $2/\lambda$.
+
+Demostración sugerida:
+
+1. Deja la tasa en **Razonable** ($\eta = 0.25$) y pulsa **Reproducir**. La pendiente se reduce en cada paso y el peso llega a 3.
+2. Pulsa **Muy baja** ($\eta = 0.015$). Después de 20 pasos el peso sigue a más de la mitad de la distancia inicial. Pregunta cuántos pasos más harían falta para llegar.
+3. Pulsa **Alta** ($\eta = 0.9$). El peso oscila a un lado y otro del mínimo, y los saltos se van cerrando.
+4. Pulsa **Inestable** ($\eta = 1.1$). El peso va a $6.6$, luego a $-1.32$ y luego a $8.18$. En el cuarto paso sale de la gráfica y aparece el mensaje "Diverge".
+
+Recuerda que la recta tangente muestra el gradiente: su pendiente determina hacia dónde se mueve el peso.
+:::
+
+## Simulador 2D (un peso): caso complejo
+
+<div class="sim" data-sim="1d-complejo"></div>
+
+::: notes
+Esta curva tiene dos mínimos, uno global en $w \approx -2.06$ y uno local en $w \approx 1.93$, separados por un máximo local en $w \approx 0.13$. La λ de la pantalla depende del mínimo más cercano al punto de partida.
+
+Demostración sugerida:
+
+1. Punto de partida $w_0 = 1.5$, que está más cerca del mínimo local. Con **Razonable** ($\eta = 0.5/\lambda$, con $\lambda = 3.612$) el peso llega al local.
+2. Haz clic a la izquierda del máximo, en $w_0 = -1$. Ahora el mínimo más cercano es el global, con $\lambda = 4.364$. Con **Razonable** llega al global. Dos puntos de partida terminan en mínimos distintos.
+3. Efecto del paso grande: con $w_0 = 2.9$ y **Alta** ($\eta = 1.8/\lambda = 0.498$), el primer paso lleva el peso a $-0.41$, al otro lado de la barrera, y después oscila entre $\approx -1.7$ y $\approx -2.3$ sin converger, porque $0.498$ supera el límite del mínimo global ($2/4.364 \approx 0.458$). Aclara que cruzar la barrera con un paso grande no garantiza llegar a un mínimo mejor. Con **Razonable** el mismo punto llega al mínimo local.
+4. Con $w_0 = 1.5$ e **Inestable** ($\eta = 2.2/\lambda$), el peso rebota entre $\approx 1.59$ y $\approx 2.15$. El paso es demasiado grande para converger, pero lejos del mínimo la curva deja de parecerse a una parábola, y por eso superar $2/\lambda$ no basta para predecir que el peso saldrá de la gráfica.
+
+Aunque la tasa **Inestable** supera $2/\lambda$, el mensaje "Diverge" solo aparece si el peso sale de la gráfica.
+:::
+
+## Simulador 3D (dos pesos): caso simple
+
+<div class="sim" data-sim="2d-simple"></div>
+
+::: notes
+Superficie en forma de tazón con mínimo en $(3, -1)$, $L^* = 0.5$. Punto de partida $(0, 0)$. $\lambda = 2$ en las dos direcciones, así que $2/\lambda = 1.000$.
+
+Demostración sugerida:
+
+1. Deja **Razonable** y pulsa **Reproducir**. Como el tazón es redondo, el gradiente apunta directo al mínimo y la trayectoria es una línea recta sobre la vista desde arriba.
+2. Pulsa **Alta**. El punto pasa de un lado al otro del mínimo, siempre sobre la misma recta, y se va acercando.
+3. Pulsa **Inestable**. El punto sale de la vista en pocos pasos.
+
+Gira la superficie con el mouse para que se vea el tazón desde distintos ángulos.
+
+En 3D, la dirección más curvada fija el límite de la tasa. En un tazón redondo las dos direcciones tienen $\lambda = 2$, por eso la trayectoria no hace zigzag.
+:::
+
+## Simulador 3D (dos pesos): caso complejo
+
+<div class="sim" data-sim="2d-complejo"></div>
+
+::: notes
+Superficie con dos mínimos, $(-2.06, 0)$ (global) y $(1.93, 0)$ (local), un punto de silla en $(0.13, 0)$ y un valle más estrecho en la dirección $y$. Con $\lambda = 8$ en ambos mínimos, $2/\lambda = 0.250$. La curvatura en $x$ es de $5.4$ en el local y $6.5$ en el global, frente a $8$ en $y$. Se eligió así para que la tasa razonable llegue al mínimo en 20 pasos y no confunda a los alumnos.
+
+Combinaciones para mostrar cada comportamiento:
+
+1. **Mínimo local:** $(1.5, 1.0)$ con **Alta** ($\eta = 1.8/\lambda = 0.225$). La trayectoria llega a $(1.93, 0)$.
+2. **Mínimo global:** $(-1.0, 0.5)$ con **Razonable**. La trayectoria llega a $(-2.06, 0)$. Con **Alta** también llega, con oscilación.
+3. **Punto de silla:** $(0.1255, 0)$. El gradiente vale cero y el punto no se mueve, aunque no está en un mínimo: en $x$ es un máximo y en $y$ un mínimo.
+4. **Zigzag:** $(1.5, 1.0)$ con **Alta**. La coordenada $y$ cambia de signo en cada paso mientras se acerca a $0$, y ese cambio de signo es el zigzag. Se nota más en $y$ porque es la dirección más curvada, la que fija el límite de la tasa. Mientras tanto, $x$ también se acerca al mínimo.
+5. **Inestable** ($\eta = 2.2/\lambda = 0.275$) desde $(1.5, 1.0)$: en $y$ cada paso multiplica la distancia por $1.2$, así que el punto sale de la vista y aparece "Diverge".
+:::
+
+## El tamaño del paso importa
+
+<img src="img/s1_tasas.png" alt="Cuatro tasas de aprendizaje sobre la misma parábola" style="display:block;margin:0 auto;width:70%;">
+
+Cuatro tasas sobre $L(w) = (w - 3)^2 + 0.5$, con $\lambda = 2$ y límite $2/\lambda = 1$.
+
+- $\eta = 0.015$ avanza tan poco que, tras 20 pasos, sigue a más de la mitad de la distancia inicial.
+- $\eta = 0.25$ converge sin oscilar.
+- $\eta = 0.9$ oscila de un lado al otro, pero se cierra alrededor del mínimo.
+- $\eta = 1.1$ supera $2/\lambda$: cada salto cae más lejos y el peso sale de la gráfica.
+
+
+::: notes
+La tasa de aprendizaje es un hiperparámetro, es decir, un valor que elegimos antes de entrenar. Los hiperparámetros son el tema de la sesión 3.
+
+Respuestas de referencia, con 20 pasos desde $w = 0$: $\eta = 0.015$ termina en $w \approx 1.37$ (distancia $1.63$); $\eta = 0.25$ termina en $w = 3$ (distancia menor que $10^{-5}$); $\eta = 0.9$ termina en $w \approx 2.97$ (distancia $0.035$); $\eta = 1.1$ diverge en el cuarto paso.
+:::
+
+## ¿Y si hay millones de pesos?
+
+Calcular el gradiente peso por peso sería lentísimo, por eso se usa **backpropagation**, que aplica la regla de la cadena desde la salida hacia la entrada y obtiene el gradiente de todos los pesos en una sola pasada.
+
+En PyTorch se hace con esta línea:
+
+```python
+perdida.backward()
+```
+
+## El ciclo en PyTorch
+
+```python
+for paso in range(pasos):
+    pred = neurona(X)                 # 1. predecir
+    perdida = criterio(pred, y)       # 2. medir el error
+    optimizador.zero_grad()           # 3. borrar los gradientes anteriores
+    perdida.backward()                # 4. calcular el gradiente
+    optimizador.step()                # 5. mover los pesos
+```
+
+Estos cinco pasos se repiten en las tres sesiones, incluso en la sesión 3, donde la red tiene más de cien mil pesos.
+
+::: {.nota}
+`zero_grad()` es un paso de limpieza propio de PyTorch: si no se hace, los gradientes de cada paso se suman a los anteriores.
+:::
+
+## Práctica de hoy
+
+Abre el notebook **Sesion1_La_neurona_y_como_aprende** en Colab.
+
+1. Una neurona a mano, en Excel o papel.
+2. La neurona en PyTorch: con tensores y con `nn.Linear`.
+3. Funciones de activación.
+4. Entrenar una neurona con distintas tasas de aprendizaje.
+5. TensorFlow Playground.
+
+::: {.destacado}
+Duración aproximada: 40 minutos.
+:::
+
+::: notes
+Respuestas de referencia:
+
+- Caso A: z = 0.3, sigmoide = 0.5744, ReLU = 0.3.
+- Caso B: z = −0.8, sigmoide = 0.3100, ReLU = 0.
+- La ReLU da 0 cuando z ≤ 0. La sigmoide da 0.5 cuando z = 0.
+- Ejercicio 1 de PyTorch (tercera entrada): z = −0.3 y la sigmoide da 0.4256.
+- Ejercicio 2, parte A: z = (−0.1, 1.9, −0.9, 1.2), probabilidades ≈ (0.4750, 0.8699, 0.2891, 0.7685) y grupos (False, True, False, True).
+- Ejercicio 2, parte B: `capa = nn.Linear(2, 1)`; dentro de `torch.no_grad()`, `capa.weight.copy_(w_ej)` y `capa.bias.copy_(b_ej)`; `z_capa = capa(X_ej).squeeze(1)`. La forma (1, 2) indica una neurona de salida y dos entradas, y con `nn.Linear(2, 3)` sería (3, 2). Sin copiar los pesos, `z_capa` cambia porque cada capa nueva empieza con valores al azar.
+- Activaciones: sigmoide y ReLU nunca son negativas. Con z = 100 la sigmoide da casi 1 y la ReLU da 100. Para una probabilidad, sigmoide.
+- Tasas con 200 pasos: con 0.001 la pérdida baja poco (de 1.144 a 0.818) y la exactitud queda por debajo del 50 % (21 %), el nivel del azar en el círculo. 0.1 llega a 91 %, 10 da una curva con saltos. Con 0.001 y 1000 pasos mejora hasta cerca del 70 %, a costa de cinco veces más tiempo.
+- El círculo queda en 50 %: la neurona solo traza rectas.
+- Playground: Gaussian se resuelve en pocas épocas, Circle no. Con X1² y X2² el círculo se resuelve. Con learning rate 3 o 10 la pérdida salta.
+:::

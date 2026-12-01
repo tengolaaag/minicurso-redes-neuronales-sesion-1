@@ -1,0 +1,55 @@
+/* Estilo común para las diapositivas del minicurso */
+.reveal {
+  font-size: 34px;
+}
+
+.reveal h1.title {
+  color: #2E5EAA;
+  font-size: 1.9em;
+}
+
+.reveal .subtitle {
+  color: #555555;
+}
+
+.reveal h2 {
+  color: #2E5EAA;
+  font-size: 1.35em;
+  margin-bottom: 0.5em;
+}
+
+.reveal strong {
+  color: #1f3f75;
+}
+
+.reveal table {
+  font-size: 0.82em;
+}
+
+.reveal table th {
+  color: #2E5EAA;
+}
+
+.reveal div.sourceCode pre code,
+.reveal pre code {
+  font-size: 22px !important;
+  line-height: 1.45;
+  max-height: 520px;
+}
+
+.reveal .nota {
+  color: #555555;
+  font-size: 0.75em;
+}
+
+.reveal .destacado {
+  background: #f3f6fb;
+  border-left: 6px solid #2E5EAA;
+  padding: 0.5em 0.8em;
+  margin-top: 0.6em;
+}
+
+.reveal .slide-number,
+.reveal .footer {
+  font-size: 14px !important;
+}
